@@ -9,12 +9,20 @@
         </a>
     </div>
 
-    <form action="{% url 'nueva_cotizacion' %}" method="POST" id="form-cotizacion">
+    <form action="{% url 'nueva_cotizacion' %}" method="POST" id="form-cotizacion" onsubmit="validarFormulario(event)">
         {% csrf_token %}
 
         <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 mb-6">
             <h3 class="text-lg font-bold text-[#2D1B4B] mb-4 border-b border-gray-100 pb-2">1. Datos del Cliente</h3>
             
+            <div class="mb-6">
+                <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Título de la Cotización (Opcional)</label>
+                <input type="text" name="titulo_proyecto" 
+                       placeholder="Ej: Contrato de Arrendamiento - Plaza Satélite" 
+                       class="w-full p-3 bg-gray-50 rounded-xl font-bold text-[#2D1B4B] border border-gray-100 outline-none focus:border-[#A855F7]">
+                <p class="text-[10px] text-gray-400 mt-1">Si lo dejas vacío, se generará un nombre automático.</p>
+            </div>
+
             <div class="flex gap-4 mb-4">
                 <label class="cursor-pointer flex items-center">
                     <input type="radio" name="tipo_cliente" value="existente" checked onchange="toggleCliente(this.value)" class="accent-[#A855F7] w-4 h-4">
@@ -44,20 +52,20 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                 <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">Nombre / Empresa</label>
+                    <label class="block text-xs font-bold text-gray-400 mb-1">Nombre / Empresa *</label>
                     <input type="text" name="empresa" id="input-empresa" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]" required>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">Contacto</label>
-                    <input type="text" name="nombre" id="input-contacto" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]">
+                    <label class="block text-xs font-bold text-gray-400 mb-1">Contacto *</label>
+                    <input type="text" name="nombre" id="input-contacto" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]" required>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">Email</label>
-                    <input type="email" name="email" id="input-email" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]">
+                    <label class="block text-xs font-bold text-gray-400 mb-1">Email *</label>
+                    <input type="email" name="email" id="input-email" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]" required>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-400 mb-1">Teléfono</label>
-                    <input type="text" name="telefono" id="input-telefono" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]">
+                    <label class="block text-xs font-bold text-gray-400 mb-1">Teléfono *</label>
+                    <input type="text" name="telefono" id="input-telefono" class="w-full p-3 rounded-xl border border-gray-200 outline-none focus:border-[#A855F7]" required>
                 </div>
             </div>
             
@@ -73,17 +81,16 @@
             <table class="w-full text-left" id="tabla-servicios">
                 <thead>
                     <tr class="text-xs text-gray-400 uppercase border-b border-gray-100">
-                        <th class="pb-2 w-1/3">Servicio (Catálogo)</th>
-                        <th class="pb-2">Descripción Personalizada</th>
-                        <th class="pb-2 w-20 text-center">Cant.</th>
-                        <th class="pb-2 w-32 text-right">Precio Unit.</th>
+                        <th class="pb-2 w-1/2">Servicio (Catálogo) *</th>
+                        <th class="pb-2 w-20 text-center">Cant. *</th>
+                        <th class="pb-2 w-32 text-right">Precio Unit. *</th>
                         <th class="pb-2 w-10"></th>
                     </tr>
                 </thead>
                 <tbody id="items-container">
                     <tr class="item-row border-b border-gray-50">
                         <td class="py-3 pr-2 align-top">
-                            <select name="servicio_id" class="w-full p-2 bg-gray-50 rounded-lg text-sm border border-gray-200 outline-none focus:border-[#A855F7]" onchange="cargarPrecio(this)">
+                            <select name="servicio_id" required class="input-servicio w-full p-2 bg-gray-50 rounded-lg text-sm border border-gray-200 outline-none focus:border-[#A855F7]" onchange="cargarPrecio(this)">
                                 <option value="">Seleccionar servicio...</option>
                                 {% for s in servicios %}
                                     <option value="{{ s.id }}" 
@@ -95,13 +102,10 @@
                             </select>
                         </td>
                         <td class="py-3 pr-2 align-top">
-                            <textarea name="descripcion_item" rows="1" class="w-full p-2 rounded-lg border border-gray-200 text-sm input-desc outline-none focus:border-[#A855F7]" placeholder="Detalles..."></textarea>
+                            <input type="number" name="cantidad" value="1" min="1" required class="w-full p-2 rounded-lg border border-gray-200 text-center text-sm outline-none focus:border-[#A855F7]">
                         </td>
                         <td class="py-3 pr-2 align-top">
-                            <input type="number" name="cantidad" value="1" min="1" class="w-full p-2 rounded-lg border border-gray-200 text-center text-sm outline-none focus:border-[#A855F7]">
-                        </td>
-                        <td class="py-3 pr-2 align-top">
-                            <input type="number" name="precio" step="0.01" class="w-full p-2 rounded-lg border border-gray-200 text-right text-sm input-precio outline-none focus:border-[#A855F7]" placeholder="0.00">
+                            <input type="number" name="precio" step="0.01" required class="w-full p-2 rounded-lg border border-gray-200 text-right text-sm input-precio outline-none focus:border-[#A855F7]" placeholder="0.00">
                         </td>
                         <td class="py-3 text-center align-top">
                             <button type="button" onclick="eliminarFila(this)" class="text-gray-300 hover:text-red-500 transition-colors pt-2">
@@ -127,6 +131,47 @@
 </div>
 
 <script>
+    // --- NUEVA FUNCIÓN DE VALIDACIÓN ---
+    function validarFormulario(event) {
+        // 1. Validar Servicios
+        const selects = document.querySelectorAll('.input-servicio');
+        let serviciosValidos = true;
+        let algunServicio = false;
+
+        selects.forEach(select => {
+            // Quitamos borde rojo previo
+            select.classList.remove('border-red-500', 'bg-red-50');
+            
+            if (!select.value || select.value === "") {
+                serviciosValidos = false;
+                // Marcar en rojo el error
+                select.classList.add('border-red-500', 'bg-red-50');
+            } else {
+                algunServicio = true;
+            }
+        });
+
+        if (!serviciosValidos) {
+            event.preventDefault(); // Detener envío
+            alert("⚠️ Por favor, selecciona un servicio válido en todas las filas.");
+            return false;
+        }
+
+        if (selects.length === 0) {
+             event.preventDefault();
+             alert("⚠️ Debes agregar al menos un servicio a la cotización.");
+             return false;
+        }
+
+        // HTML5 ya valida los campos 'required' del cliente, pero si quisieras algo extra:
+        const empresa = document.getElementById('input-empresa').value;
+        if(!empresa.trim()) {
+            event.preventDefault();
+            alert("El nombre de la empresa es obligatorio.");
+            return false;
+        }
+    }
+
     // --- LÓGICA DE CLIENTES ---
     function toggleCliente(tipo) {
         const select = document.getElementById('select-cliente');
@@ -137,7 +182,6 @@
             select.value = "";
             select.disabled = true;
             divSelect.classList.add('opacity-50', 'pointer-events-none');
-            // Limpiar inputs para escribir nuevos
             inputs.forEach(id => document.getElementById(id).value = "");
         } else {
             select.disabled = false;
@@ -155,27 +199,18 @@
         }
     }
 
-    // --- LÓGICA DE SERVICIOS (Corrección del Precio) ---
+    // --- LÓGICA DE SERVICIOS ---
     function cargarPrecio(select) {
-        // Encontramos la fila padre (TR)
+        // Al seleccionar, quitamos el error rojo si lo tuviera
+        if(select.value) select.classList.remove('border-red-500', 'bg-red-50');
+
         const row = select.closest('tr');
         const option = select.options[select.selectedIndex];
         
         if (option.value) {
-            // Obtenemos el precio limpio (float)
             const precio = option.getAttribute('data-precio');
-            const desc = option.getAttribute('data-desc');
-            
-            // Asignamos a los inputs de esa misma fila
             const inputPrecio = row.querySelector('.input-precio');
-            const inputDesc = row.querySelector('.input-desc');
-
             if (inputPrecio) inputPrecio.value = precio;
-            
-            // Solo llenamos la descripción si el campo está vacío para no borrar lo que escriba el usuario
-            if (inputDesc && inputDesc.value.trim() === "") {
-                inputDesc.value = desc || option.text;
-            }
         }
     }
 
@@ -183,12 +218,13 @@
         const container = document.getElementById('items-container');
         const firstRow = container.querySelector('.item-row');
         
-        // Clonar la primera fila
         const newRow = firstRow.cloneNode(true);
         
-        // Limpiar los valores de la nueva fila
-        newRow.querySelector('select').value = "";
-        newRow.querySelector('.input-desc').value = "";
+        // Limpiar valores y quitar estilos de error si se clonó una fila con error
+        const select = newRow.querySelector('select');
+        select.value = "";
+        select.classList.remove('border-red-500', 'bg-red-50'); // Limpiar error visual
+        
         newRow.querySelector('.input-precio').value = "";
         newRow.querySelector('input[name="cantidad"]').value = "1";
         
@@ -199,12 +235,12 @@
         const row = btn.closest('tr');
         const container = document.getElementById('items-container');
         
-        // Si hay más de una fila, la borramos. Si es la última, solo la limpiamos.
         if (container.querySelectorAll('.item-row').length > 1) {
             row.remove();
         } else {
-            row.querySelector('select').value = "";
-            row.querySelector('.input-desc').value = "";
+            const select = row.querySelector('select');
+            select.value = "";
+            select.classList.remove('border-red-500', 'bg-red-50');
             row.querySelector('.input-precio').value = "";
             row.querySelector('input[name="cantidad"]').value = "1";
         }

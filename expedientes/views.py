@@ -562,7 +562,18 @@ def nueva_cotizacion(request):
         telefono = request.POST.get('telefono')
         validez = request.POST.get('validez')
 
-        # 2. Crear la Cotización (AGREGADO: creado_por)
+        # --- LÓGICA TÍTULO PERSONALIZADO ---
+        # Si el usuario escribió un título, lo usamos. 
+        # Si no, generamos uno automático como antes.
+        titulo_input = request.POST.get('titulo_proyecto')
+        
+        if titulo_input:
+            titulo_final = titulo_input
+        else:
+            titulo_final = f"Proyecto {empresa if empresa else nombre}"
+        # -----------------------------------
+
+        # 2. Crear la Cotización
         c = Cotizacion.objects.create(
             cliente_id=cliente_id if cliente_id else None,
             prospecto_nombre=nombre,
@@ -571,10 +582,10 @@ def nueva_cotizacion(request):
             prospecto_telefono=telefono,
             validez_hasta=validez if validez else (timezone.now().date() + timedelta(days=15)),
             
-            creado_por=request.user,  # <--- ESTA LÍNEA ES VITAL
+            creado_por=request.user,
             
             estado='borrador',
-            titulo_proyecto=f"Proyecto {empresa if empresa else nombre}"
+            titulo_proyecto=titulo_final  # <--- USAMOS EL TÍTULO PROCESADO
         )
 
         # 3. Recibir listas de items
@@ -599,11 +610,9 @@ def nueva_cotizacion(request):
                 ItemCotizacion.objects.create(
                     cotizacion=c,
                     servicio_id=servicio_id if servicio_id else None,
-                    # Usamos 'descripcion_personalizada' que es el nombre correcto en tu BD
                     descripcion_personalizada=descripciones[i] if len(descripciones) > i else "", 
                     cantidad=cant,
                     precio_unitario=prec
-                    # NOTA: No guardamos 'subtotal' aquí porque es autocalculado en el modelo
                 )
 
         # 5. Guardar total y redirigir
@@ -619,7 +628,6 @@ def nueva_cotizacion(request):
         'servicios': Servicio.objects.all().order_by('nombre')
     }
     return render(request, 'cotizaciones/crear.html', context)
-
 @login_required
 def agregar_item_cotizacion(request, id):
     cotizacion = get_object_or_404(Cotizacion, id=id)
