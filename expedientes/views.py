@@ -737,22 +737,17 @@ def convertir_a_cliente(request, cotizacion_id):
     # Validación para no duplicar cuentas
     if CuentaPorCobrar.objects.filter(cotizacion=c).exists():
         messages.warning(request, "Este proyecto ya fue cerrado anteriormente.")
-        # Si ya existe el cliente, redirigir a sus finanzas
         cliente_redir = c.cliente if c.cliente else Cliente.objects.filter(nombre_empresa=c.prospecto_empresa).first()
         if cliente_redir:
             return redirect('finanzas_cliente_detalle', cliente_id=cliente_redir.id)
         return redirect('detalle_cotizacion', cotizacion_id=c.id)
 
     if request.method == 'POST':
-        # ---------------------------------------------------------
-        # PASO 1: ASEGURAR QUE EXISTA UN CLIENTE REAL
-        # ---------------------------------------------------------
+        # 1. ASEGURAR QUE EXISTA UN CLIENTE REAL
         if c.cliente:
-            # Caso A: Ya era un cliente registrado
             cliente_final = c.cliente
         else:
-            # Caso B: Es un prospecto, hay que convertirlo a Cliente HOY
-            # Usamos nombre de empresa si tiene, si no, el nombre del contacto
+            # Caso B: Es un prospecto, lo convertimos a Cliente
             nombre_final = c.prospecto_empresa if c.prospecto_empresa else c.prospecto_nombre
             
             cliente_final = Cliente.objects.create(
@@ -760,13 +755,12 @@ def convertir_a_cliente(request, cotizacion_id):
                 nombre_contacto=c.prospecto_nombre,
                 email=c.prospecto_email,
                 telefono=c.prospecto_telefono
-                # Aquí puedes agregar fecha_registro=timezone.now() si tu modelo lo requiere
             )
             
-            # ¡IMPORTANTE! Vinculamos la cotización al nuevo cliente para siempre
+            # Vinculamos la cotización al nuevo cliente
             c.cliente = cliente_final
             
-            # Asignar el cliente al usuario actual (opcional, según tu lógica de permisos)
+            # Asignar el cliente al usuario (si no es admin)
             if request.user.rol != 'admin':
                 request.user.clientes_asignados.add(cliente_final)
 
@@ -774,13 +768,20 @@ def convertir_a_cliente(request, cotizacion_id):
         c.estado = 'aceptada'
         c.save()
 
-        # ---------------------------------------------------------
-        # PASO 2: CREAR CUENTA POR COBRAR (Usando cliente_final)
-        # ---------------------------------------------------------
-        requiere_factura = request.POST.get('requiere_factura') # 'si' o 'no'
+        # --- NUEVO: GENERAR Y GUARDAR PDF EN DRIVE AUTOMÁTICAMENTE ---
+        # Esto asegura que el PDF quede respaldado en la carpeta del cliente.
+        # Si el cliente es nuevo, la función creará la carpeta "Cotizaciones" por ti.
+        try:
+            generar_y_guardar_pdf_drive(c, request.user)
+        except Exception as e:
+            print(f"Advertencia: No se pudo guardar el PDF automático: {e}")
+        # -------------------------------------------------------------
+
+        # 2. CREAR CUENTA POR COBRAR
+        requiere_factura = request.POST.get('requiere_factura') 
 
         cuenta = CuentaPorCobrar.objects.create(
-            cliente=cliente_final,  # <--- AHORA SIEMPRE TIENE VALOR
+            cliente=cliente_final,
             cotizacion=c,
             concepto=f"Proyecto Cotización #{c.id} - {c.titulo_proyecto}",
             monto_total=c.total,
@@ -789,9 +790,7 @@ def convertir_a_cliente(request, cotizacion_id):
             estado='pendiente'
         )
 
-        # ---------------------------------------------------------
-        # PASO 3: ANTICIPO (50%)
-        # ---------------------------------------------------------
+        # 3. ANTICIPO (50%)
         monto_anticipo = c.total * Decimal('0.50')
 
         if requiere_factura == 'si':
@@ -802,7 +801,6 @@ def convertir_a_cliente(request, cotizacion_id):
                 monto_total=monto_anticipo,
                 estado_sat='pendiente'
             ).cotizaciones.add(c)
-            
             messages.success(request, f"¡Nuevo Cliente '{cliente_final.nombre_empresa}' creado! Factura de anticipo lista.")
 
         else:
@@ -815,7 +813,6 @@ def convertir_a_cliente(request, cotizacion_id):
             )
             messages.success(request, f"¡Nuevo Cliente '{cliente_final.nombre_empresa}' creado! Remisión generada.")
 
-        # Redirigir a las finanzas del (ahora sí) cliente
         return redirect('finanzas_cliente_detalle', cliente_id=cliente_final.id)
     
     return redirect('detalle_cotizacion', cotizacion_id=c.id)
